@@ -140,7 +140,3 @@ function flow(ms){
 }
 requestAnimationFrame(flow);
 }
-  if(!still)requestAnimationFrame(flow);
-}
-requestAnimationFrame(flow);
-}
