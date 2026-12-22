@@ -8,22 +8,29 @@ addEventListener('pointermove',e=>s.forEach(l=>{
   l.style.transform=`translateY(${-18*k}px)`;
   l.style.color=k>.55?'var(--sun)':'';
 }));
-const b=document.querySelector('.hang'),card=b.querySelector('.card');
-let ang=matchMedia('(prefers-reduced-motion:reduce)').matches?0:8,vel=0,held=false;
-b.onpointerdown=e=>{held=true;b.setPointerCapture(e.pointerId)};
-b.onpointerup=b.onpointercancel=()=>held=false;
+const b=document.querySelector('.hang'),strap=b.querySelector('.strap'),clip=b.querySelector('.clip'),card=b.querySelector('.card');
+const ring=document.createElement('div');ring.className='ring';clip.after(ring);
+card.innerHTML='<div class="top"><span>Portfolio pass</span><span>2026</span></div><i>V</i><strong>Vishaalnessan</strong><small>Student \u00b7 Data engineering</small><div class="row"><em></em><span>UTM</span></div>';
+strap.innerHTML='<svg><path id="sp"/><path class="weave"/><path class="rib"/><path class="stitch"/><text><textPath href="#sp" startOffset="6">VISHAALNESSAN \u00b7 PORTFOLIO \u00b7 VISHAALNESSAN \u00b7 PORTFOLIO</textPath></text></svg>';
+const paths=strap.querySelectorAll('path');
+let x=matchMedia('(prefers-reduced-motion:reduce)').matches?0:45,y=0,vx=0,vy=0,bend=0,held=null;
+b.onpointerdown=e=>{held={x:e.clientX-x,y:e.clientY-y};b.setPointerCapture(e.pointerId)};
+b.onpointerup=b.onpointercancel=()=>held=null;
 b.onpointermove=e=>{
-  const r=b.parentElement.getBoundingClientRect(),cr=card.getBoundingClientRect();
-  if(held){
-    const px=b.offsetLeft+b.offsetWidth/2+(b.offsetParent?b.offsetParent.getBoundingClientRect().left:r.left);
-    const py=b.offsetTop+(b.offsetParent?b.offsetParent.getBoundingClientRect().top:r.top);
-    const next=Math.max(-55,Math.min(55,-Math.atan2(e.clientX-px,Math.max(40,e.clientY-py))*57.3));
-    vel=next-ang;ang=next;
-  }
-  card.style.transform=`rotateY(${(e.clientX-cr.x-cr.width/2)/6}deg) rotateX(${-(e.clientY-cr.y-cr.height/2)/12}deg)`;
+  if(!held)return;
+  const nx=Math.max(-170,Math.min(170,e.clientX-held.x)),ny=Math.max(-50,Math.min(90,e.clientY-held.y));
+  vx=nx-x;vy=ny-y;x=nx;y=ny;
 };
-b.onpointerleave=()=>card.style.transform='';
-(function swing(){if(!held){vel=(vel-ang*.012)*.985;ang+=vel}b.style.rotate=ang+'deg';requestAnimationFrame(swing)})();
+(function swing(){
+  if(!held){vx=(vx-x*.018)*.96;vy=(vy-y*.08)*.88;x+=vx;y+=vy}
+  bend+=(x-bend)*.12;
+  const w=strap.clientWidth/2,H=strap.clientHeight;
+  const d=`M${w} 0 Q${w+(x-bend)*-.8} ${H*.55} ${w+x} ${H+y}`;
+  paths.forEach(p=>p.setAttribute('d',d));
+  clip.style.translate=ring.style.translate=card.style.translate=`${x}px ${y}px`;
+  clip.style.rotate=ring.style.rotate=card.style.rotate=`${-x*.12}deg`;
+  requestAnimationFrame(swing);
+})();
 const links=document.querySelectorAll('nav a');
 links.forEach(a=>{
   a.onpointermove=e=>a.style.setProperty('--x',e.offsetX+'px');
@@ -58,6 +65,36 @@ for(const [id,url] of Object.entries(myLinks)){
 document.querySelectorAll('.pdf').forEach(a=>{
   if(a.dataset.pdf){a.href=a.dataset.pdf;a.target='_blank';a.rel='noopener';a.textContent='View PDF report'}
 });
+const win=document.createElement('dialog');
+win.className='win';
+win.innerHTML='<h3></h3><div></div><button type="button">Close</button>';
+document.body.append(win);
+win.querySelector('button').onclick=()=>win.close();
+win.onclick=e=>{if(e.target===win)win.close()};
+document.querySelectorAll('.rep').forEach(r=>{
+  r.setAttribute('role','button');
+  const open=()=>{
+    const body=win.querySelector('div'),link=r.querySelector('.pdf').cloneNode(true);
+    win.querySelector('h3').textContent=r.querySelector('.face').lastChild.textContent.trim();
+    body.innerHTML=r.querySelector('.pop p').innerHTML.trim();
+    win.querySelector('.pdf')?.remove();
+    body.after(link);
+    win.showModal();
+    body.scrollTop=0;
+  };
+  r.onclick=open;
+  r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
+});
+const list=document.querySelector('.proj'),peek=document.createElement('div');
+peek.className='peek';peek.textContent='Coming soon';document.body.append(peek);
+const tints=['#0b2f8f,#3f86e8','#000,#1557ff','#061a5c,#8fd0ff','#101627,#4a729c'];
+list.querySelectorAll('li').forEach(li=>{
+  li.addEventListener('pointerenter',()=>{peek.style.background=`linear-gradient(150deg,${tints[li.dataset.i]})`;peek.classList.add('on')});
+  li.addEventListener('pointerleave',()=>peek.classList.remove('on'));
+  li.addEventListener('focus',()=>{peek.style.background=`linear-gradient(150deg,${tints[li.dataset.i]})`;peek.classList.add('on');const r=li.getBoundingClientRect();peek.style.translate=`${r.left+r.width/2+120}px ${r.top-40}px`});
+  li.addEventListener('blur',()=>peek.classList.remove('on'));
+});
+list.addEventListener('pointermove',e=>peek.style.translate=`${e.clientX+24}px ${e.clientY-70}px`);
 const t=document.getElementById('t');t.innerHTML+=t.innerHTML;
 const c=document.createElement('canvas'),g=c.getContext('2d');
 c.setAttribute('aria-hidden','true');
@@ -99,6 +136,10 @@ function flow(ms){
       q.strokeStyle=`rgba(${col},.11)`;q.lineWidth=3;q.stroke();
     }
   });
+  if(!still)requestAnimationFrame(flow);
+}
+requestAnimationFrame(flow);
+}
   if(!still)requestAnimationFrame(flow);
 }
 requestAnimationFrame(flow);
